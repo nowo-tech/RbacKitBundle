@@ -13,7 +13,7 @@
 
 ## Requirements
 
-- PHP 8.2–8.5, Symfony 7.4 / 8.0 / 8.1 (Symfony 8 needs PHP 8.4+).
+- PHP 8.2–8.6, Symfony 7.4 / 8.0 / 8.1 (Symfony 8 needs PHP 8.4+).
 - `symfony/security-bundle` in the application (the voter answers through Symfony Security; the admin UI and the
   request guard require it).
 - [UiKitBundle](https://github.com/nowo-tech/UiKitBundle) and [FormKitBundle](https://github.com/nowo-tech/FormKitBundle)
