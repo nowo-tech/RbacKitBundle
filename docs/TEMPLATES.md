@@ -41,6 +41,9 @@ themed by the FormKit profile `nowo_form_kit.profiles.rbac_kit` that the bundle 
 cannot appear in a set code, so a token of one set or action is refused by every other. No template contains a raw
 `<form>`, `<input>`, `<textarea>` or `<select>` (`make check-no-raw-html-form`).
 
+The create / edit form keeps its own page and does not open in a modal (REQ-UI-001, modals rule 8, decision of
+2026-12-30). That rule is for small forms; this one is long, because it shows a checkbox for every key of the catalogue.
+
 ## Unique pages
 
 None: every page extends a UiKit scaffold.

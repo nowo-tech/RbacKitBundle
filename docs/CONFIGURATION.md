@@ -22,6 +22,7 @@ it, nobody holds a set, the admin UI and the request guard are off.
 - [Profiles](#profiles)
 - [Timeouts and blocking work](#timeouts-and-blocking-work)
 - [Conflict response](#conflict-response)
+- [Runtime settings (REQ-RUNTIME-004)](#runtime-settings-req-runtime-004)
 - [Translations](#translations)
 
 ## Full reference
@@ -261,6 +262,47 @@ controllers only) answers `conflict_response.status` (**409** by default) throug
 no `Retry-After` when part of the request may be committed. Set `status: 503` to keep a 503. With both keys null the
 answer follows `nowo_transaction_doctrine.conflict_response` when nowo-tech/transaction-doctrine's bundle is
 registered. Details: [CONCURRENCY.md](CONCURRENCY.md).
+
+## Runtime settings (REQ-RUNTIME-004)
+
+**The content of the permission sets can already change at runtime**, in the admin UI, when [Storage](#storage) is
+`doctrine` or `service`. The stored edit replaces the configured name, description and keys of a set that is not `locked`.
+No other setting can come from the database.
+
+Every other setting is env-only: it is read from the Symfony configuration (YAML, with `%env()%` where you need it).
+Nearly all of them decide who may do what, so a stored value could give a user more rights.
+
+The bundle owns no secret.
+
+| Key | Type | Default | Secret | Env-only | Why |
+| --- | --- | --- | --- | --- | --- |
+| `permission_sets.<code>.label`, `.description` | string\|null | `null` / `null` | no | no | stored edit of the set (name and description) |
+| `permission_sets.<code>.permissions`, `.all`, `.include_global`, `.except` | list of keys / bool / bool / list of keys | `[]` / `false` / `false` / `[]` | no | no | stored edit of the set: its list of keys replaces these four values |
+| `permission_sets.<code>.locked` | bool | `false` | no | yes | **security control**: stored edits of the set are ignored |
+| `catalogue.permissions.<key>.scope`, `.routes`, `.aggregate` | enum / list of route names / bool | `global` / `[]` / `false` | no | yes | **security control**: what each key opens |
+| `catalogue.permissions.<key>.group`, `.label`, `.description` | string\|null | `null` | no | yes | part of the catalogue, which is fixed in the code and the configuration; the texts are translation keys |
+| `catalogue.translation_domain` | string | `messages` | no | yes | compile-time wiring: argument of the services |
+| `catalogue.aliases` | map alias → key | `{}` | no | yes | **security control**: the key that an area asks for |
+| `catalogue.open_routes`, `.unmapped_routes` | list of route names / enum | `[]` / `deny` | no | yes | **security control**: routes without a key |
+| `catalogue.max_permissions` | int (1–20000) | `2000` | no | yes | size limit; more entries is an error |
+| `role_grants` | map role → list of keys | `{}` | no | yes | **security control**: keys that a role holds |
+| `voter.bypass_roles`, `.fallback_permission_set` | list of roles / string\|null | `[]` / `null` | no | yes | **security control**: who passes without an assignment |
+| `voter.max_assignments` | int (1–100000) | `5000` | no | yes | size limit; the assignments after it are ignored |
+| `grant_provider`, `context_resolver` | string\|null | `null` | no | yes | compile-time wiring: service ids. The assignments themselves come from the host at runtime |
+| `storage.type`, `.service`, `.usage_provider` | enum / string\|null / string\|null | `config` / `null` / `null` | no | yes | compile-time wiring: where the edits are kept; needed before the storage is read |
+| `storage.cache_pool` | string\|null | `cache.app` | no | yes | compile-time wiring: service id |
+| `storage.cache_ttl` | int (1–86400, s) | `300` | no | yes | **security control**: how long a removed permission can still be used on another web host |
+| `storage.max_sets` | int (1–5000) | `200` | no | yes | size limit; more rows is an error |
+| `doctrine.table_prefix`, `.entity_manager` | string / string\|null | `''` / `null` | no | yes | compile-time wiring: database mapping |
+| `request_guard.enabled`, `.skip_strangers` | bool | `false` | no | yes | **security control**: refuses a request before its controller |
+| `request_guard.context_resolver` | string\|null | `null` | no | yes | **security control** and compile-time wiring: service id |
+| `request_guard.context_headers` | list of header names | `[]` | no | yes | **security control**: which request headers the resolver can read |
+| `coverage.prefixes`, `.ignore_routes` | list of paths / list of route names | `[]` / `[]` | no | yes | defaults of a console check that runs in CI |
+| `web_ui.enabled`, `.path_prefix` | bool / string | `false` / `/admin/rbac` | no | yes | compile-time wiring: controllers and routes |
+| `web_ui.layout_template`, `.templates` | string\|null / map page → template | `null` / `{}` | no | yes | compile-time wiring: templates |
+| `security.access_roles`, `.manage_roles`, `.access_checker` | list of roles / list of roles / string\|null | `[ROLE_ADMIN]` / `[ROLE_ADMIN]` / `null` | no | yes | **security control**: who opens the admin UI and who changes the sets |
+| `security.allow_unauthenticated` | bool | `false` | no | yes | **security control**: refused without `kernel.debug` |
+| `conflict_response.status`, `.retry_after` | 409\|503\|null / int\|null (≥ 0, s) | `null` / `null` | no | yes | compile-time wiring: argument of the listener |
 
 ## Translations
 
